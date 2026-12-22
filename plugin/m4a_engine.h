@@ -45,6 +45,7 @@ extern "C" {
 #define VOICE_CRY_REVERSE           0x30
 #define VOICE_KEYSPLIT              0x40
 #define VOICE_KEYSPLIT_ALL          0x80
+#define VOICE_BANK                  0xC0
 
 #define VOICE_TYPE_CGB_MASK         0x07
 #define VOICE_TYPE_FIX              0x08
@@ -212,6 +213,8 @@ typedef struct {
      * PITCHG pass after the frame's ticks applies what is left to every
      * channel the track still owns.  finished: m4a_engine_track_end
      * (ply_fine) has run, until the track's next note. */
+    uint8_t bank; /* backported */
+    uint8_t bankX; /* "exact" bank, lower bank leve, backported */
     uint8_t chgFlags;
     bool finished;
 } M4ATrack;
