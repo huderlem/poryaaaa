@@ -2955,6 +2955,23 @@ static int parse_voicegroup_file(const char *projectRoot, const char *filePath,
             voiceIndex++;
             voicesParsedInSection++;
         }
+        else if (strncmp(trimmed, "voice_multibank ", 16) == 0) {
+            char vgSymbol[MAX_SYMBOL_LEN];
+            if (sscanf(trimmed + 16, "%" SYM_W "s", vgSymbol) == 1) {
+                rtrim(vgSymbol);
+                vg_set_voice_name(vg, voiceIndex, vgSymbol);
+                ToneData *td = &vg->voices[voiceIndex];
+                td->type = VOICE_BANK;
+
+                if (!noSubRecurse && !inContinuation) {
+                    ToneData *subVg = load_sub_voicegroup(projectRoot, vgSymbol,
+                                                           vg, dsMap, pwMap, ksMap, disc, waveCache);
+                    td->subGroup = subVg;
+                }
+            }
+            voiceIndex++;
+            voicesParsedInSection++;
+        }
         /* cry / cry_reverse / cry_uncomp / cry_reverse_uncomp */
         else if ((cryMacro = match_cry_macro(trimmed)) != NULL) {
             char sampleSymbol[MAX_SYMBOL_LEN];

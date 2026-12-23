@@ -1217,15 +1217,29 @@ void m4a_engine_note_choke(M4AEngine *engine, int trackIndex, int key)
 void m4a_engine_program_change_from(M4AEngine *engine, int trackIndex,
                                     const ToneData *voiceGroup, uint8_t program)
 {
-    if (!voiceGroup)
-        voiceGroup = engine->voiceGroup;
-    /* voiceGroup holds exactly 128 entries; a wild program must not pick a
-     * voice from whatever memory follows it. */
-    if (trackIndex < 0 || trackIndex >= MAX_TRACKS || !voiceGroup || program > 127)
+    if(trackIndex >= MAX_TRACKS)
         return;
 
     M4ATrack *track = &engine->tracks[trackIndex];
     track->currentProgram = program;
+
+    for(int i = 0; i < 2; i++) { // Maximum bank depth of 2
+        if (!voiceGroup)
+            voiceGroup = engine->voiceGroup;
+        /* voiceGroup holds exactly 128 entries; a wild program must not pick a
+         * voice from whatever memory follows it. */
+        if (trackIndex < 0 || !voiceGroup || program > 127)
+            return;
+        
+        if(voiceGroup[program].type == VOICE_BANK) {
+            voiceGroup = voiceGroup[program].subGroup;
+            program = (i == 1 ? track->bankX : track->bank);
+        }
+        else
+            break;
+        
+    }
+
     track->currentVoice = voiceGroup[program];
 }
 
@@ -1972,6 +1986,9 @@ void m4a_engine_cc(M4AEngine *engine, int trackIndex, uint8_t cc, uint8_t value)
     M4ATrack *track = &engine->tracks[trackIndex];
 
     switch (cc) {
+    case 0x0: /* Bank Change */
+        track->bank = value;
+        break;
     case 0x1:  /* Mod wheel -> LFO depth */
         track->mod = value;
         if (value == 0)
@@ -2092,6 +2109,9 @@ void m4a_engine_cc(M4AEngine *engine, int trackIndex, uint8_t cc, uint8_t value)
     case 0x1D: /* XCMD fire */
     case 0x1F:
         m4a_engine_xcmd(engine, trackIndex, track->xcmdSelect, value);
+        break;
+    case 0x20: /* Lower Bank Change */
+        track->bankX = value;
         break;
     case 0x7B: /* All Notes Off */
         m4a_engine_all_notes_off(engine, trackIndex);
